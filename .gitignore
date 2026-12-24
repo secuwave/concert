@@ -8,3 +8,6 @@ config/env
 # 로그와 임시 파일
 *.log
 *.tmp
+
+# 전달받은 문서 원본
+*.docx
