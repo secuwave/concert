@@ -34,7 +34,11 @@ sudo nmcli con up <인터페이스>
 ```
 nmcli con mod ens33 ipv4.method manual ipv4.addresses 192.168.100.100/24 ipv4.gateway 192.168.100.1 ipv4.dns 192.168.100.2
 ```
-여기까지 완료했으면 ssh 연결이 가능하다. 작업 계정이 있으면 sudo를 할 수 있게 /etc/sudoers에 추가한다.
+여기까지 완료했으면 ssh 연결이 가능하다. 작업 계정이 있으면 root로 아래 명령을 실행해 sudo 권한을 준다. 다시 로그인하면 적용된다.
+
+```bash
+usermod -aG wheel <계정>
+```
 
 
 ### 3) OS 사전 설정 및 재부팅
