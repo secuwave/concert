@@ -108,5 +108,6 @@ sudo bash 02-install.sh
 
 **참고**
 - 관리자 비밀번호는 12자 이상, 대문자·소문자·숫자·특수문자(`@ % _ + . -`)를 모두 포함해야 한다.
+- 이미지 다운로드가 늦어 멈추면 준비될 때까지 기다렸다가 자동으로 이어서 설치한다. (최대 3회)
 - 로그: `/data/concert/02-install-<시각>.log`
 - 접속 주소: Concert Protect `https://<IP>:12443`, Workflows `https://<IP>:443`

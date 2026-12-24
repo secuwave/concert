@@ -9,6 +9,9 @@ INSTALL_DIR=$BASE_DIR/ibm-concert
 PARAMS=$INSTALL_DIR/etc/params.ini
 LOG=$BASE_DIR/02-install-$(date +%Y%m%d-%H%M%S).log
 READY_TRIES=${READY_TRIES:-30}   # 접속 확인 횟수 (10초 간격)
+MAX_ATTEMPTS=3                   # 시간 초과로 멈췄을 때 설치를 시도하는 총 횟수
+WAIT_MINUTES=${WAIT_MINUTES:-60} # 시간 초과 뒤 Pod를 기다리는 최대 시간
+WAIT_INTERVAL=${WAIT_INTERVAL:-60}
 
 ok()   { printf '[정상] %s\n' "$*"; }
 warn() { printf '[주의] %s\n' "$*"; }
@@ -53,6 +56,31 @@ registry_status() {
   printf 'user = "cp:%s"\n' "$1" | curl -sS -K - -o /dev/null -w '%{http_code}' --max-time 30 \
     "https://cp.icr.io/oauth/token?service=registry&scope=repository:cp/platform-hub/ibm-solis-core:pull" \
     2>/dev/null || true
+}
+
+# unready_pods: 준비되지 않은 Pod를 출력한다. 준비된 컨테이너 수(예: 1/1)까지 본다.
+unready_pods() {
+  local pods
+  pods=$(kubectl get pods -A --no-headers 2>&1) || { printf '%s\n' "$pods"; return 1; }
+  awk '{split($3, r, "/")} $4 != "Completed" && ($4 != "Running" || r[1] != r[2])' <<<"$pods"
+}
+
+# wait_for_pods: 모든 Pod가 준비될 때까지 기다린다.
+wait_for_pods() {
+  local pods end=$((SECONDS + WAIT_MINUTES * 60))
+  while true; do
+    if pods=$(unready_pods) && [[ -z $pods ]]; then
+      ok "모든 Pod 준비됨"
+      return 0
+    fi
+    if (( SECONDS >= end )); then
+      warn "$WAIT_MINUTES분 동안 준비되지 않은 Pod:"
+      printf '%s\n' "$pods"
+      return 1
+    fi
+    printf '%s 준비 중: %s\n' "$(date +%H:%M:%S)" "$(awk '{printf "%s(%s) ", $2, $4}' <<<"$pods")"
+    sleep "$WAIT_INTERVAL"
+  done
 }
 
 (( EUID == 0 )) || die "root 권한이 필요합니다. sudo bash $0 으로 실행하세요."
@@ -136,15 +164,33 @@ echo
 trap '' HUP
 (umask 077 && : >"$LOG")
 cd "$INSTALL_DIR"
-set +e
-# IBM 설치 프로그램이 묻는 두 값을 표준 입력으로 넘긴다.
-printf '%s\n%s\n' "$password" "$key" \
-  | ./bin/setup --username="$username" --password --registry_password --license_acceptance=y 2>&1 \
-  | tee -a "$LOG"
-rc=${PIPESTATUS[1]}   # 화면 출력(tee)이 아닌 설치 프로그램의 결과
+set +e   # 결과를 직접 확인하고, 화면이 끊겨도 멈추지 않는다.
+installed=no
+for (( attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ )); do
+  log_start=$(wc -l <"$LOG")
+  # IBM 설치 프로그램이 묻는 두 값을 표준 입력으로 넘긴다.
+  printf '%s\n%s\n' "$password" "$key" \
+    | ./bin/setup --username="$username" --password --registry_password --license_acceptance=y 2>&1 \
+    | tee -a "$LOG"
+  rc=${PIPESTATUS[1]}   # 화면 출력(tee)이 아닌 설치 프로그램의 결과
+  output=$(tail -n "+$((log_start + 1))" "$LOG")
+  if (( rc == 0 )) && [[ $output == *"DEPLOYMENT SUCCESSFUL"* ]]; then
+    installed=yes
+    break
+  fi
+  # 시간 초과가 아닌 오류는 다시 해도 같으므로 멈춘다.
+  grep -qiE 'did not become ready|timed out|exceeded its progress deadline' <<<"$output" || break
+  (( attempt < MAX_ATTEMPTS )) || break
+  {
+    echo
+    warn "준비가 늦어 IBM 설치 프로그램이 멈췄습니다. 준비되면 자동으로 이어서 설치합니다. ($attempt/$MAX_ATTEMPTS)"
+    wait_for_pods
+  } 2>&1 | tee -a "$LOG"
+  (( PIPESTATUS[0] == 0 )) || break
+done
 set -e
 unset password password_again key
-if (( rc != 0 )) || ! grep -q "DEPLOYMENT SUCCESSFUL" "$LOG"; then
+if [[ $installed != yes ]]; then
   echo "로그: $LOG"
   echo "IBM 설치 로그: $INSTALL_DIR/logs/"
   die "설치하지 못했습니다. 로그에서 ERROR를 확인하세요."
@@ -159,10 +205,9 @@ fi
   check_ui "Concert Protect" "https://$address:12443" || failed=1
   check_ui "Concert Workflows" "https://$address:443" || failed=1
   check_ui "Platform Hub" "https://$address:13443" || failed=1
-  # 실행 중이면 준비된 컨테이너 수(예: 1/1)까지 확인한다.
-  if ! pods=$(kubectl get pods -A --no-headers 2>&1); then
+  if ! pods=$(unready_pods); then
     warn "Pod 상태를 조회하지 못했습니다: $pods"
-  elif pods=$(awk '{split($3, r, "/")} $4 != "Completed" && ($4 != "Running" || r[1] != r[2])' <<<"$pods") && [[ -z $pods ]]; then
+  elif [[ -z $pods ]]; then
     ok "비정상 Pod 없음"
   else
     warn "아직 준비되지 않은 Pod:"
