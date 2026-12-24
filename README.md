@@ -1,9 +1,10 @@
 # IBM Concert 데모 환경 구축 가이드
 
-RHEL 9 VM 1대에 IBM Concert Protect와 Workflows(v3.1.0.4)를 설치하는 가이드입니다.
+IBM Concert Protect와 Workflows(v3.1.0.4)를 설치하는 가이드입니다.
 
 - 예시 IP와 계정은 환경에 맞게 바꿔서 사용합니다.
-- OS를 선정한 이유는 [사전 검토](docs/pre-review.md)를 참고합니다.
+- 2의 Concert 설치 작업은 2개의 스크립트로 자동 실행합니다.
+
 
 ## 1. 선수작업: VM 구성
 
@@ -70,7 +71,7 @@ SSH 접속 후 스크립트 2개를 순서대로 실행한다. 설치 전에 점
 | `setup/01-prepare.sh` | 설치 조건 점검, 방화벽 규칙 추가, 패키지 다운로드와 압축 해제, `params.ini` 생성 | 방화벽 규칙 추가 여부, 접속 주소 (기본값: 서버 IP) | 고치고 다시 실행 |
 | `setup/02-install.sh` | 라이선스 동의, 제품 설치, 결과 확인 | 관리자 비밀번호, entitlement key | 로그 확인, 필요하면 스냅샷 복원 |
 
-비밀번호와 entitlement key는 IBM 설치 프로그램이 직접 묻고, 스크립트는 저장하지 않는다.
+비밀번호와 entitlement key는 스크립트가 설치 전에 확인한 뒤 IBM 설치 프로그램에 넘기고, 파일로 저장하지 않는다.
 
 ### 1) 설치 준비
 
@@ -101,12 +102,11 @@ sudo bash 02-install.sh
 ```
 
 **작업:**
-- 라이선스 동의 확인
+- 라이선스 동의, 비밀번호 규칙과 entitlement key 확인
 - K3s, Platform Hub, Concert Protect, Workflows 설치
 - 접속 주소와 Pod 상태 확인
 
 **참고**
-- 관리자 비밀번호는 12자 이상, 대문자·소문자·숫자·특수문자를 모두 포함해야 한다.
-- 비밀번호는 한 번만 묻고 백스페이스로 고칠 수 없다. 잘못 입력했으면 Ctrl+C로 중단하고 다시 실행한다.
+- 관리자 비밀번호는 12자 이상, 대문자·소문자·숫자·특수문자(`@ % _ + . -`)를 모두 포함해야 한다.
 - 로그: `/data/concert/02-install-<시각>.log`
 - 접속 주소: Concert Protect `https://<IP>:12443`, Workflows `https://<IP>:443`
