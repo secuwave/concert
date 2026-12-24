@@ -51,12 +51,6 @@ set_param() {
 
 (( EUID == 0 )) || die "root 권한이 필요합니다. sudo bash $0 으로 실행하세요."
 
-script_dir=$(cd "$(dirname "$0")" && pwd)
-if [[ -f $script_dir/../config/env ]]; then
-  # shellcheck source=/dev/null
-  source "$script_dir/../config/env"
-fi
-
 # --- 1. 설치 조건 점검 ---
 echo "== 1. 설치 조건 점검 =="
 os_name=$(. /etc/os-release && echo "$ID $VERSION_ID")
@@ -171,8 +165,8 @@ params=$INSTALL_DIR/etc/params.ini
 sample=$INSTALL_DIR/etc/sample-params/concert-workflows-vm-quick-start-params.ini
 [[ -f $sample ]] || die "견본 파일이 없습니다: $sample"
 
-default_address=${CONCERT_ADDRESS:-}
-if [[ -z $default_address && -f $params ]]; then
+default_address=
+if [[ -f $params ]]; then
   default_address=$(sed -n 's/^WORKFLOWS_INSTANCE_ADDRESS=//p' "$params")
 fi
 if [[ -z $default_address ]]; then

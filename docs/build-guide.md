@@ -1,4 +1,4 @@
-# IBM Concert 데모 환경 구축 기록
+# IBM Concert 데모 환경 구축 가이드
 
 ## 1. OS 선정
 
