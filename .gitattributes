@@ -1,0 +1,9 @@
+# 텍스트 파일은 모두 LF
+* text=auto eol=lf
+
+# 셸 스크립트는 항상 LF
+*.sh text eol=lf
+
+# Windows 전용 스크립트만 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
