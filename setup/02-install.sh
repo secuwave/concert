@@ -179,7 +179,7 @@ for (( attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ )); do
     break
   fi
   # 시간 초과가 아닌 오류는 다시 해도 같으므로 멈춘다.
-  grep -qiE 'did not become ready|did not complete|failure with wait_for_job|timed out|exceeded its progress deadline' <<<"$output" || break
+  grep -qiE 'did not become ready|did not complete|failure with wait_for_job|Stage .* timeout|timed out|exceeded its progress deadline' <<<"$output" || break
   (( attempt < MAX_ATTEMPTS )) || break
   {
     echo
