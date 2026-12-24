@@ -52,6 +52,8 @@ set_param() {
 (( EUID == 0 )) || die "root 권한이 필요합니다. sudo bash $0 으로 실행하세요."
 
 # --- 1. 설치 조건 점검 ---
+echo "Concert 설치 준비 작업을 수행합니다."
+echo
 echo "== 1. 설치 조건 점검 =="
 os_name=$(. /etc/os-release && echo "$ID $VERSION_ID")
 if [[ $os_name == "rhel 9."* ]]; then ok "OS: $os_name"; else warn "OS: $os_name (RHEL 9 기준 스크립트)"; fi

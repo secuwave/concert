@@ -2,16 +2,15 @@
 
 ## 1. OS 선정
 
-- **선택:** RHEL 9.8 (x86_64)
+- **선택:** RHEL 9 (x86_64), 9.8 기준으로 작성
 - **이유**
   - IBM Concert 3.1.x의 VM 설치 공식 지원 OS (RHEL 9 이상)
-  - 데모용이므로 무료 구독 사용 (운영 환경에는 사용 불가)
-  - 9.8 ISO가 데이터스토어에 이미 있어 최신 9.9 대신 사용
+  - 개발·테스트용은 무료 구독 사용 가능 (운영 환경에는 사용 불가)
 - **참고:** [IBM Concert VM 요구사항](https://www.ibm.com/docs/en/concert/3.1.x?topic=planning-system-requirements-vm), [RHEL for Business Developers](https://developers.redhat.com/products/rhel/business)
 
 ## 2. 선수작업: VM 구성
 
-구축 담당자가 전달받은 설치 가이드의 1장에 따라 VMware에 VM을 만들고 OS를 설치한다.
+VMware에 아래 사양으로 VM을 만들고 OS를 설치한다.
 
 ### 1) VM구성, OS설치
 - **사양:** 16코어, 메모리 32GB, 디스크 256GB (시험 환경 기준)
@@ -78,17 +77,18 @@ SSH 접속 후 스크립트 2개를 순서대로 실행한다. 설치 전에 점
 
 ### 1) 설치 준비
 
-작업 PC의 저장소 폴더에서 스크립트를 서버로 복사한다.
+서버에서 다음과 같이 설치준비 스크립트를 받아 실행한다.
 
 ```bash
-scp setup/01-prepare.sh <계정>@<IP>:
-```
-
-서버에서 실행한다.
-
-```bash
+curl -fsSLO https://raw.githubusercontent.com/secuwave/concert/main/setup/01-prepare.sh
 sudo bash 01-prepare.sh
 ```
 
-- `[오류]`가 있으면 아무것도 바꾸지 않고 멈춘다. 해결한 뒤 다시 실행
+**작업:** 
+- 서버 준비 상태와 네트워크 설정 확인 방화벽 규칙 추가
+- Concert 패키지 다운로드
+- 설정 파일(`params.ini`) 생성(설치는 안함)
+
+**참고**
+- 오류가 있으면 아무것도 바꾸지 않고 멈춘다. 해결한 후 실행한다. 
 - 설치 경로: `/data/concert/ibm-concert`
