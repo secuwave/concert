@@ -34,11 +34,8 @@ sudo nmcli con up <인터페이스>
 ```
 nmcli con mod ens33 ipv4.method manual ipv4.addresses 192.168.100.100/24 ipv4.gateway 192.168.100.1 ipv4.dns 192.168.100.2
 ```
+여기까지 완료했으면 ssh 연결이 가능하다. 작업 계정이 있으면 sudo를 할 수 있게 /etc/sudoers에 추가한다.
 
-- ssh 연결 확인
-```bash
-ssh <계정>@<IP>
-```
 
 ### 3) OS 사전 설정 및 재부팅
 
@@ -55,12 +52,10 @@ sudo grubby --update-kernel ALL --args selinux=0
 sudo reboot
 ```
 
-- 재부팅 후 확인: `Disabled`가 나오면 정상
-```bash
-getenforce
-```
+여기까지 완료되면 VM인 경우 VMware 스냅샷 생성을 권장 한다. 
+- 문제가 생겨 다시 작업할 때 이 시점으로 복원한다.
+- 설치가 완료되면 스냅샷은 제거한다.
 
-- VM의 ISO 연결을 해제하고 VMware 스냅샷 생성 (재설치할 때 이 시점으로 복원)
 
 ## 2. Concert 설치
 
